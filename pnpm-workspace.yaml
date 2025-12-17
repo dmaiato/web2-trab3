@@ -1,0 +1,7 @@
+ignoredBuiltDependencies:
+  - bcrypt
+  - esbuild
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - better-sqlite3
+  - prisma

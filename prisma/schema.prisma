@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum PollVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum PollStatus {
+  OPEN
+  CLOSED
+  DRAFT
+}
+
+model User {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  name       String   
+  password   String   
+  created_at DateTime @default(now())
+
+  created_polls Poll[]
+  votes         Vote[]
+
+  @@map("users")
+}
+
+model Poll {
+  id             String         @id @default(uuid())
+  title          String         
+  description    String?        
+  visibility     PollVisibility @default(PUBLIC)
+  status         PollStatus     @default(OPEN)
+  start_at       DateTime       @default(now())
+  end_at         DateTime?
+  expected_votes Int?
+  created_at     DateTime       @default(now())
+  updated_at     DateTime       @updatedAt    
+
+  categories PollCategory[]
+  options    PollOption[]
+  votes      Vote[]
+  creator_id String         
+  creator    User           @relation(fields: [creator_id], references: [id], onDelete: Cascade)
+
+  @@index([creator_id])
+  @@index([status])
+  @@index([visibility])
+  @@index([start_at])
+  @@index([end_at])
+  @@map("polls")
+}
+
+model PollOption {
+  id         String   @id @default(uuid())
+  text       String   
+  position   Int      @default(0)
+  created_at DateTime @default(now())
+
+  poll_id String 
+  poll    Poll   @relation(fields: [poll_id], references: [id], onDelete: Cascade)
+  votes   Vote[]
+
+  @@index([poll_id])
+  @@map("poll_options")
+}
+
+model Category {
+  id         String   @id @default(uuid())
+  name       String   @unique
+  slug       String   @unique
+  created_at DateTime @default(now())
+
+  polls PollCategory[]
+
+  @@map("categories")
+}
+
+model PollCategory {
+  poll_id     String
+  category_id String
+
+  poll     Poll     @relation(fields: [poll_id], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [category_id], references: [id], onDelete: Cascade)
+
+  @@id([poll_id, category_id])
+  @@index([poll_id])
+  @@index([category_id])
+  @@map("poll_categories")
+}
+
+model Vote {
+  id       String   @id @default(uuid())
+  voted_at DateTime @default(now())
+
+  user_id String 
+  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  poll_id String 
+  poll    Poll   @relation(fields: [poll_id], references: [id], onDelete: Cascade)
+
+  option_id String     
+  option    PollOption @relation(fields: [option_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, poll_id])
+  @@index([poll_id])
+  @@index([option_id])
+  @@map("votes")
+}
